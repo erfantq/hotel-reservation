@@ -1,0 +1,58 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: hotel_reservation_app
+    restart: unless-stopped
+    working_dir: /var/www/html
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./:/var/www/html
+      - /var/www/html/vendor
+    command: php artisan serve --host=0.0.0.0 --port=8000
+    depends_on:
+      - mysql
+    networks:
+      - hotel_reservation_network
+
+  mysql:
+    image: mysql:8.0
+    container_name: hotel_reservation_mysql
+    restart: unless-stopped
+    ports:
+      - "3307:3306"
+    environment:
+      MYSQL_DATABASE: hotel_reservation
+      MYSQL_USER: laravel
+      MYSQL_PASSWORD: password
+      MYSQL_ROOT_PASSWORD: root
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - hotel_reservation_network
+
+  queue:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: hotel_reservation_queue
+    restart: unless-stopped
+    working_dir: /var/www/html
+    volumes:
+      - ./:/var/www/html
+      - /var/www/html/vendor
+    command: php artisan queue:work --tries=3 --timeout=90
+    depends_on:
+      - app
+      - mysql
+    networks:
+      - hotel_reservation_network
+
+volumes:
+  mysql_data:
+
+networks:
+  hotel_reservation_network:
+    driver: bridge
