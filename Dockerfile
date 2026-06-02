@@ -1,5 +1,7 @@
 FROM php:8.3-cli
 
+ENV COMPOSER_ALLOW_SUPERUSER=1
+
 RUN apt-get update && apt-get install -y \
     git \
     curl \
@@ -9,8 +11,10 @@ RUN apt-get update && apt-get install -y \
     libpng-dev \
     libonig-dev \
     libxml2-dev \
+    libicu-dev \
     default-mysql-client \
-    && docker-php-ext-install pdo_mysql mbstring zip exif pcntl bcmath gd \
+    && docker-php-ext-configure intl \
+    && docker-php-ext-install pdo_mysql mbstring zip exif pcntl bcmath gd intl \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
@@ -20,9 +24,11 @@ WORKDIR /var/www/html
 
 COPY composer.json composer.lock ./
 
-RUN composer install --no-interaction --prefer-dist --optimize-autoloader
+RUN COMPOSER_MEMORY_LIMIT=-1 composer install --no-interaction --prefer-dist --optimize-autoloader --ignore-platform-reqs --no-scripts
 
 COPY . .
+
+RUN composer run-script post-autoload-dump
 
 RUN chmod -R 775 storage bootstrap/cache
 
