@@ -2,6 +2,9 @@
 
 namespace Database\Seeders;
 
+use App\Models\Booking;
+use App\Models\Hotel;
+use App\Models\Room;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
@@ -21,5 +24,11 @@ class DatabaseSeeder extends Seeder
             'name' => 'Test User',
             'email' => 'test@example.com',
         ]);
+
+        Hotel::factory(30)->has(
+            Room::factory()->count(5)->has(
+                Booking::factory()->count(rand(0, 3))
+            )
+        )->create();
     }
 }
