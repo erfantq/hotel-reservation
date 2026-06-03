@@ -1,59 +1,69 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Hotel Reservation API 🏨
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A robust RESTful API built with **Laravel 12** for managing hotel accommodations and bookings. This project is fully containerized and features a "Zero-Touch" setup process.
 
-## About Laravel
+## 🚀 Execution Guide (Project Setup)
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+This project leverages Docker and a custom Entrypoint script to automate the required setup steps.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+### 1. Install Dependencies (composer install)
+Simply execute the following command to start the project:
+```bash
+docker compose up -d
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+```
 
-## Learning Laravel
+*(The automated script will detect if the `vendor` folder is missing and run `composer install` automatically in the background).*
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+### 2. Environment Configuration (.env)
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+The setup script automatically copies `.env.example` to `.env`. The database and queue configurations are already pre-set for the Docker environment.
 
-## Laravel Sponsors
+**Action Required for Emails:** To enable real email dispatching for booking confirmations, open the `.env` file and update the Mail settings with your SMTP credentials:
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+```env
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=465
+MAIL_USERNAME="your_email@gmail.com"
+MAIL_PASSWORD="your_app_password"
+MAIL_ENCRYPTION=ssl
 
-### Premium Partners
+```
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+### 3. Run Migrations & Seeders
 
-## Contributing
+Handled automatically! After starting the containers (`docker compose up -d`), the entrypoint script waits for the MySQL database to be fully ready, then automatically executes `php artisan migrate` and `php artisan db:seed` to populate the 30 hotels and rooms.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+### 4. Run Queue Worker
 
-## Code of Conduct
+Handled automatically! The `docker-compose.yml` file includes a dedicated `queue` container that automatically runs `php artisan queue:work` in the background. It will process all booking confirmation emails without any manual intervention.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+### 5. Running Tests
 
-## Security Vulnerabilities
+The project includes comprehensive Feature Tests covering booking logic, overlapping constraints, job dispatching, and Admin access control. To execute the test suite, run:
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```bash
+docker compose exec app php artisan test
 
-## License
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+---
+
+## 📡 Core API Endpoints
+
+* **GET** `/api/hotels` - List all hotels with available rooms
+* **GET** `/api/hotels/{hotel}/rooms` - List all rooms in a hotel
+* **POST** `/api/bookings` - Create a new booking (Guest)
+* **PUT** `/api/bookings/{booking}` - Update booking status (Requires Admin Sanctum Token)
+* **DELETE** `/api/bookings/{booking}` - Delete a booking (Requires Admin Sanctum Token)
+
+## 🌟 Architectural Highlights & Bonus Features
+
+To ensure scalability, maintainability, and clean code, this project implements several enterprise-level design patterns and Laravel best practices:
+
+* **Service & Repository Pattern:** Business logic is entirely decoupled from the controllers. Repositories handle all database queries (e.g., checking room availability), while Service classes manage the core business rules (e.g., booking calculations).
+* **Form Request Validation:** All incoming API requests are strictly validated using dedicated Form Request classes (`StoreBookingRequest`, `UpdateBookingRequest`), keeping the controllers extremely thin and clean.
+* **Policies & Gates:** Implemented robust Role-Based Access Control (RBAC). Guests can create bookings, but sensitive actions like updating status or deleting a booking are strictly protected via Laravel Policies (Admin only).
+* **API Resources:** Output data is consistently formatted using API Resources (`BookingResource`, `HotelResource`), preventing the exposure of sensitive database fields and ensuring a standardized JSON structure.
+* **Comprehensive Feature Testing:** Automated tests are written to verify the critical paths of the application, including overlapping booking prevention, queue job dispatching, and access control validation.

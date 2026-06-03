@@ -10,8 +10,10 @@ services:
       - "8000:8000"
     volumes:
       - ./:/var/www/html
+      - ./entrypoint.sh:/usr/local/bin/entrypoint.sh
       - /var/www/html/vendor
-    command: php artisan serve --host=0.0.0.0 --port=8000
+    entrypoint: ["bash", "/usr/local/bin/entrypoint.sh"]
+    command: ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000"]
     depends_on:
       - mysql
     networks:
